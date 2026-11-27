@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SYNAPSE</title>
-    <link rel="stylesheet" href="./style/style.css">
+    <link rel="stylesheet" href="./style/style.css?v=7">
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
-    <script src="./js/index.js?v=2" type="module"></script>
+    <script src="./js/index.js?v=4" type="module"></script>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#090909">
     <link rel="apple-touch-icon" href="./assets/icons-192.png">
@@ -74,7 +74,7 @@
                              <h5>Чаты</h5>
                         </div>
                         <div>
-                            <input placeholder="Search" type="text" id="search-mobile">
+                            <input placeholder="Поиск" type="text" id="search-mobile">
                         </div>
                         <div class="add-contact-panel mobile">
                             <input id="add-contact-input-mobile" type="text" placeholder="ID или номер" />
@@ -93,12 +93,12 @@
                     </div>
                 </aside>
                 <!-- Special Actions Button -->
-                <button id="special-actions-btn" class="small-btn" title="Специальные действия" style="position:fixed;right:18px;bottom:18px;z-index:60;">Действия</button>
+                <button id="special-actions-btn" class="small-btn special-actions-trigger" title="Специальные действия">Действия</button>
              
             <main id="chat-display">
-                <button id="mobile_menu">
+                <button id="mobile_menu" aria-label="Открыть список чатов">
                 </button>
-                <div id="chat-header" style="display:none;padding:8px 12px;border-bottom:1px solid firebrick;margin-bottom:8px;font-family:'Oswald',sans-serif;font-size:1.2rem;color:white;"></div>
+                <div id="chat-header"></div>
                 <div id="chat-msg-dialog">
                     <div class="receiver">
              
@@ -120,41 +120,41 @@
         <button class="contact-avatar" id="avatar"><img src="./assets/circle-user (1).svg" alt="сменить аватарку">Выбрать фото</button>
         <button class="contact-avatar" id="camera-avatar-btn"><img src="./assets/camera.svg" alt="сделать фото">Сделать снимок</button>
 
-        <div class="profile-editor" style="margin-top:14px;padding:12px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;background:rgba(17,17,17,0.7);display:flex;flex-direction:column;gap:8px;">
-            <label style="display:flex;flex-direction:column;gap:4px;color:#fff;font-size:12px;">
+        <div class="profile-editor">
+            <label class="profile-field">
                 Имя
-                <input id="profile-name-input" type="text" placeholder="Введите имя" style="padding:8px;border-radius:8px;border:1px solid firebrick;background:#111;color:#fff;"/>
+                <input id="profile-name-input" type="text" placeholder="Введите имя"/>
             </label>
-            <label style="display:flex;flex-direction:column;gap:4px;color:#fff;font-size:12px;">
+            <label class="profile-field">
                 Статус
-                <select id="profile-status-select" style="padding:8px;border-radius:8px;border:1px solid firebrick;background:#111;color:#fff;">
+                <select id="profile-status-select">
                     <option value="online">В сети</option>
                     <option value="away">Не активен</option>
                     <option value="offline">Был недавно</option>
                 </select>
             </label>
-            <label style="display:flex;flex-direction:column;gap:4px;color:#fff;font-size:12px;">
+            <label class="profile-field">
                 О себе
-                <textarea id="profile-bio-input" rows="3" placeholder="Напишите о себе" style="resize:none;padding:8px;border-radius:8px;border:1px solid firebrick;background:#111;color:#fff;"></textarea>
+                <textarea id="profile-bio-input" rows="3" placeholder="Напишите о себе"></textarea>
             </label>
             <button id="profile-save-btn" class="modal-btne">Сохранить профиль</button>
         </div>
 
-        <div class="phone-sync" style="margin-top:14px;padding:12px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;background:rgba(17,17,17,0.7);display:flex;flex-direction:column;gap:8px;">
-            <div style="color:#fff;font-size:12px;font-weight:600;">Синхронизация с телефона</div>
-            <textarea id="phone-contacts-input" rows="5" placeholder="[{\"name\":\"Иван\",\"phone\":\"+79990000000\"}]" style="resize:none;padding:8px;border-radius:8px;border:1px solid firebrick;background:#111;color:#fff;"></textarea>
+        <div class="phone-sync">
+            <div class="section-heading">Синхронизация с телефона</div>
+            <textarea id="phone-contacts-input" rows="5" placeholder='[{"name":"Иван","phone":"+79990000000"}]'></textarea>
             <button id="phone-sync-btn" class="modal-btne">Импортировать контакты</button>
         </div>
 
         <!-- Chat background settings -->
-        <div class="chat-bg-settings" style="margin-top:14px;padding:12px;border:1px solid rgba(255,255,255,0.06);border-radius:12px;background:rgba(15,15,15,0.6);display:flex;flex-direction:column;gap:8px;">
-            <div style="color:#fff;font-size:12px;font-weight:600;">Фон области сообщений</div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <label style="color:#fff;font-size:12px;">Цвет:&nbsp;<input type="color" id="chat-bg-color" value="#000000" style="width:40px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);"></label>
-                <label style="color:#fff;font-size:12px;">Изображение:&nbsp;<input type="file" id="chat-bg-file" accept="image/*"></label>
-                <button id="chat-bg-reset" class="modalfer" style="padding:6px 8px;">Сбросить фон</button>
+        <div class="chat-bg-settings">
+            <div class="section-heading">Фон области сообщений</div>
+            <div class="chat-bg-controls">
+                <label class="chat-bg-field">Цвет: <input type="color" id="chat-bg-color" value="#000000"></label>
+                <label class="chat-bg-field">Изображение: <input type="file" id="chat-bg-file" accept="image/*"></label>
+                <button id="chat-bg-reset" class="modalfer">Сбросить фон</button>
             </div>
-            <div id="chat-bg-preview" style="height:80px;border-radius:8px;border:1px solid rgba(178,34,34,0.25);background:#000;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:12px;">Превью фона</div>
+            <div id="chat-bg-preview">Превью фона</div>
         </div>
 
         <button class="modal-btne" id="delete-all-fixed"><img src="./assets/brush-cleaning.png" alt="Очистить чат">Очистить чат</button>
@@ -166,7 +166,7 @@
 
                 <div id="chat-display-message">
                     
-                    <input id="message-input" placeholder=" your message.." type="text"> 
+                    <input id="message-input" placeholder="Сообщение..." type="text">
                     <button type="button" class="open-modal-btn" id="openBtn" aria-label="Прикрепить файл">
                         <svg class="open-modal-btn__icon" width="30px" height="30px" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 11h-6V5a1 1 0 0 0-2 0v6H5a1 1 0 0 0 0 2h6v6a1 1 0 0 0 2 0v-6h6a1 1 0 0 0 0-2z"/></svg>
                     </button>
@@ -191,9 +191,9 @@
   <!-- Modal for creating a new private chat -->
   <div class="modaa" id="create-chat-modal" style="display:none;">
     <div class="modal-contenf">
-        <h3 style="text-align:center;font-family:'Oswald',sans-serif;">Новый чат</h3>
-        <input type="text" id="create-chat-input" placeholder="Введите имя пользователя" style="width:100%;padding:10px;border:1px solid firebrick;border-radius:8px;background:#111;color:#fff;outline:none;">
-        <div id="create-chat-users-list" style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+        <h3 class="modal-heading">Новый чат</h3>
+        <input type="text" id="create-chat-input" placeholder="Введите имя пользователя">
+        <div id="create-chat-users-list"></div>
         <button id="create-chat-submit" class="modal-btne" disabled>Создать чат</button>
         <button id="create-chat-close" class="modalfer">Отмена</button>
     </div>
@@ -202,10 +202,10 @@
 <!-- Modal for creating a new group -->
 <div class="modaa" id="create-group-modal" style="display:none;">
     <div class="modal-contenf">
-        <h3 style="text-align:center;font-family:'Oswald',sans-serif;">Новая группа</h3>
-        <input type="text" id="create-group-name" placeholder="Название группы" style="width:100%;padding:10px;border:1px solid firebrick;border-radius:8px;background:#111;color:#fff;outline:none;">
-        <div id="create-group-users-list" style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
-            <p style="color:gray;text-align:center;">Выберите участников:</p>
+        <h3 class="modal-heading">Новая группа</h3>
+        <input type="text" id="create-group-name" placeholder="Название группы">
+        <div id="create-group-users-list">
+            <p class="selection-hint">Выберите участников:</p>
         </div>
         <button id="create-group-submit" class="modal-btne" disabled>Создать группу</button>
         <button id="create-group-close" class="modalfer">Отмена</button>
@@ -215,8 +215,8 @@
     <div class="modaa" id="special-actions-modal" style="display:none;">
         <div class="modal-contenf special-actions-content">
             <button class="modal__close" id="special-actions-close">&times;</button>
-            <h3 style="text-align:center;font-family:'Oswald',sans-serif;margin-top:6px;">Специальные действия</h3>
-            <div id="special-actions-list" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <h3 class="modal-heading">Специальные действия</h3>
+            <div id="special-actions-list">
                 <button class="special-action" data-action="clear-chat">Очистить текущий чат</button>
                 <button class="special-action" data-action="export-messages">Экспортировать сообщения</button>
                 <button class="special-action" data-action="toggle-online">Сменить статус (в сети/оффлайн)</button>

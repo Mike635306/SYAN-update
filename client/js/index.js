@@ -16,7 +16,7 @@ const modalUploadProgressWrapper = document.getElementById('modalUploadProgressW
 const modalUploadProgress = document.getElementById('modalUploadProgress');
 const modalUploadProgressText = document.getElementById('modalUploadProgressText');
 const settingsModal = document.querySelector('#dialog-overlay-backdrop');
-const openSettingsBtns = document.querySelectorAll('.open-settings-btn');
+const openSettingsBtns = document.querySelectorAll('.open-settings-btn, .settings-open-settings-btn');
 const closeSettingsBtn = document.querySelector('#close-dialog-btn');
 
 // Открыть окно настроек
@@ -79,7 +79,7 @@ let audioChunks = [];
 let isAudioRecording = false;
 let mediaRecording;
 
-const isMobileScreen = () => window.matchMedia('(max-width: 600px)').matches;
+const isMobileScreen = () => window.matchMedia('(max-width: 800px)').matches;
 const mobileOverlay = document.querySelector('.right-bar-overlay');
 
 const showMobileContacts = () => {
@@ -105,7 +105,13 @@ const updateMobileState = () => {
   }
 };
 
-mobileMenuBtn.addEventListener('click', showMobileContacts);
+mobileMenuBtn.addEventListener('click', () => {
+  if (mobileOverlay?.classList.contains('active')) {
+    hideMobileContacts();
+  } else {
+    showMobileContacts();
+  }
+});
 window.addEventListener('resize', updateMobileState);
 updateMobileState();
 
@@ -930,15 +936,39 @@ async function flushOutbox() {
   for (const item of items) {
     try {
       if (item.type === 'text') {
-        socket.emit('chat message', { msg: item.msg, user_name: item.user_name, encrypted: item.encrypted });
+        if (item.chatId) {
+          const eventName = item.groupId ? 'group message' : 'chat message private';
+          socket.emit(eventName, {
+            msg: item.msg,
+            user_name: item.user_name,
+            encrypted: item.encrypted,
+            chatId: item.chatId,
+            groupId: item.groupId,
+          });
+        } else {
+          socket.emit('chat message', { msg: item.msg, user_name: item.user_name, encrypted: item.encrypted });
+        }
       } else if (item.type === 'file' || item.type === 'voice') {
         const contentType = item.mimeType || (item.type === 'voice' ? 'audio/webm' : 'application/octet-stream');
         const headers = { 'X-Filename': encodeURIComponent(item.name), 'Content-Type': contentType };
         const response = await fetch('/upload', { method: 'POST', headers, body: item.blob });
-        if (response.ok) {
-          const data = await response.json();
-          socket.emit(item.type === 'voice' ? 'voice message' : 'file message', { name: data.name, type: data.type, user_name: item.user_name, url: data.url });
-        }
+        if (!response.ok) throw new Error(`Upload failed with status ${response.status}`);
+        const data = await response.json();
+        const payload = {
+          name: data.name,
+          type: data.type,
+          user_name: item.user_name,
+          url: data.url,
+          chatId: item.chatId,
+          groupId: item.groupId,
+        };
+        const suffix = item.type === 'voice' ? 'voice' : 'file';
+        const eventName = item.groupId
+          ? `${suffix} message group`
+          : item.chatId
+            ? `${suffix} message private`
+            : `${suffix} message`;
+        socket.emit(eventName, payload);
       }
     } catch (e) {
       console.warn('Flush outbox item failed, will retry later', e);
@@ -1324,7 +1354,7 @@ const playAudioMessage = (audio, button) => {
   }
 };
 
-const sendMessage = () => {
+const sendMessage = async () => {
   const msgValue = msgInput.value.trim();
   if (!msgValue) {
     alert('Мы не можем отправить пустую строку');
@@ -1337,6 +1367,7 @@ const sendMessage = () => {
       msg: msgValue,
       user_name: user,
       chatId: activeChat.id,
+      groupId: activeChat.type === 'group' ? activeChat.id : undefined,
     };
     if (encryptionKey && String(encryptionKey).trim()) {
       user_data.msg = encryptText(msgValue);
@@ -1347,8 +1378,16 @@ const sendMessage = () => {
       const localMessage = { ...user_data, id: localId, type: 'text', timestamp: Date.now() };
       renderMessage(localMessage);
       saveMessageLocal(localMessage);
-      alert('Вы в офлайне — сообщение поставлено в очередь.');
+      await addToOutbox({
+        ...user_data,
+        type: 'text',
+        user_name: user,
+        encrypted: user_data.encrypted,
+        chatId: activeChat.id,
+        groupId: activeChat.type === 'group' ? activeChat.id : undefined,
+      });
       msgInput.value = '';
+      alert('Вы в офлайне — сообщение поставлено в очередь.');
       return;
     }
     const eventName = activeChat.type === 'group' ? 'group message' : 'chat message private';
@@ -1610,7 +1649,15 @@ const uploadVoiceBlob = async (blob, fileName) => {
       // render local voice message and queue blob
       msgBox.insertAdjacentHTML('beforeend', createFileMessage(getFileHtml(localPayload), user, localId, true));
       saveMessageLocal({ ...localPayload, type: 'voice' });
-      await addToOutbox({ type: 'voice', name: fileName, blob, mimeType: blob.type || 'audio/webm', user_name: user });
+      await addToOutbox({
+        type: 'voice',
+        name: fileName,
+        blob,
+        mimeType: blob.type || 'audio/webm',
+        user_name: user,
+        chatId: activeChat?.type === 'private' ? activeChat.id : undefined,
+        groupId: activeChat?.type === 'group' ? activeChat.id : undefined,
+      });
       return;
     }
 
@@ -1650,7 +1697,7 @@ const uploadVoiceBlob = async (blob, fileName) => {
   }
 };
 
-const sendSelectedFile = () => {
+const sendSelectedFile = async () => {
   const file = modalFileInput.files?.[0];
   if (!file) {
     alert('Выберите файл');
@@ -1708,8 +1755,26 @@ const sendSelectedFile = () => {
     const localUrl = URL.createObjectURL(file);
     const localPayload = { id: localId, name: file.name, type: file.type, user_name: user, url: localUrl, timestamp: Date.now() };
     msgBox.insertAdjacentHTML('beforeend', createFileMessage(getFileHtml(localPayload), user, localId, true));
-    saveMessageLocal({ ...localPayload, type: 'file' });
-    addToOutbox({ type: 'file', name: file.name, blob: file, mimeType: file.type || 'application/octet-stream', user_name: user });
+    try {
+      await saveMessageLocal({ ...localPayload, type: 'file' });
+      await addToOutbox({
+        type: 'file',
+        name: file.name,
+        blob: file,
+        mimeType: file.type || 'application/octet-stream',
+        user_name: user,
+        chatId: activeChat?.type === 'private' ? activeChat.id : undefined,
+        groupId: activeChat?.type === 'group' ? activeChat.id : undefined,
+      });
+    } catch (error) {
+      msgBox.querySelector(`[data-message-id="${CSS.escape(localId)}"]`)?.remove();
+      await deleteMessageLocal(localId);
+      URL.revokeObjectURL(localUrl);
+      modalSendFileBtn.disabled = false;
+      modalUploadProgressWrapper.classList.add('hidden');
+      alert(`Не удалось сохранить файл для отправки: ${error.message || 'ошибка хранилища'}`);
+      return;
+    }
     closeModal();
     return;
   }
@@ -1856,6 +1921,18 @@ const chatListMobileEl = document.getElementById('chat-list-mobile');
 const groupListEl = document.getElementById('group-list');
 const groupListMobileEl = document.getElementById('group-list-mobile');
 const chatHeader = document.getElementById('chat-header');
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+
+  closeSettingsModal();
+  closeModal();
+  closeSpecialActions();
+
+  if (createChatModal) createChatModal.style.display = 'none';
+  if (createGroupModal) createGroupModal.style.display = 'none';
+  if (isMobileScreen()) hideMobileContacts();
+});
 
 // --- Load chats and groups ---
 let myChats = {};

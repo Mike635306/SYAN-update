@@ -1,4 +1,4 @@
-const CACHE_NAME = 'synapse-cache-v4';
+const CACHE_NAME = 'synapse-cache-v6';
 const STATIC_ASSETS = [
   '/',
   '/login.html',

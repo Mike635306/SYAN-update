@@ -31,11 +31,11 @@
     background:rgb(12, 12, 12);
     color:white;
     border: 1px solid rgb(178, 34, 34);
-&:hover{
+}
+.modal-btne:hover {
     cursor:pointer;
     background:rgba(178, 34, 34, 0.600);
     color: black;
-}
 }
 
 .modal-b{
@@ -45,12 +45,12 @@
     border-radius:10px;
     background:rgb(12, 12, 12);
     color:white;
-    border: 1px solid firebrick;                           
-&:hover{
+    border: 1px solid firebrick;
+}
+.modal-b:hover {
     cursor:pointer;
     background:rgba(178, 34, 34, 0.600);
     color: black;
-}
 }
 
 .modalfer{
@@ -61,11 +61,11 @@
     background:rgb(12, 12, 12);
     color:white;
     border: 1px solid firebrick;
-&:hover{
+}
+.modalfer:hover {
     cursor:pointer;
     background:rgba(178, 34, 34, 0.600);
     color: black;
-}
 }
 
 .contact-avatar{
@@ -76,11 +76,11 @@
     background:rgb(12, 12, 12);
     color:white;
     border: 1px solid firebrick;
-&:hover{
+}
+.contact-avatar:hover {
     cursor:pointer;
     background:rgba(178, 34, 34, 0.600);
     color: black;
-}
 }
 
 #contact-ava{
@@ -91,9 +91,9 @@
     background:rgb(12, 12, 12);
     color:white;
     border: 1px solid firebrick;
-&:hover{
+}
+#contact-ava:hover {
     cursor:pointer;
     background:rgba(178, 34, 34, 0.600);
     color: black;
-}
 }
